@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Energy & Carbon Analytics Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --accent: #10b981;
+    --border: #334155;
+    --text-primary: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg-primary); color: var(--text-primary); font-family: 'Inter', system-ui, sans-serif; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+
+  /* ── Form controls ── */
+  select, input[type="number"] {
+    background: #1e293b; color: #f1f5f9;
+    border: 1px solid #334155; border-radius: 8px;
+  }
+  select option { background: #1e293b; }
+  input[type="number"]:focus, select:focus {
+    outline: none; border-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16,185,129,.2);
+  }
+
+  /* ── Toggle ── */
+  .tog { position:relative; display:inline-block; width:44px; height:24px; }
+  .tog input { opacity:0; width:0; height:0; }
+  .tog-slider {
+    position:absolute; inset:0; background:#334155;
+    border-radius:24px; cursor:pointer; transition:.3s;
+  }
+  .tog-slider::before {
+    content:""; position:absolute; width:18px; height:18px;
+    left:3px; top:3px; background:#94a3b8;
+    border-radius:50%; transition:.3s;
+  }
+  input:checked + .tog-slider { background:#10b981; }
+  input:checked + .tog-slider::before { transform:translateX(20px); background:#fff; }
+
+  /* ── Card glow ── */
+  .card { background:#1e293b; border:1px solid #334155; border-radius:16px; transition:box-shadow .3s; }
+  .card:hover { box-shadow: 0 0 28px rgba(16,185,129,.08); }
+
+  /* ── Advisory gradient ── */
+  .advisory-card {
+    background: linear-gradient(135deg,#0f2018 0%,#0f172a 100%);
+    border: 1px solid #10b981;
+    border-radius:16px;
+  }
+
+  /* ── Section title underline ── */
+  .sec-title { position:relative; display:inline-block; }
+  .sec-title::after {
+    content:''; position:absolute; bottom:-5px; left:0;
+    width:36px; height:2px; background:#10b981; border-radius:1px;
+  }
+
+  /* ── Table ── */
+  thead th { background:#0f172a; color:#64748b; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; }
+  tbody tr { border-bottom:1px solid #1e3a2f; transition:background .15s; }
+  tbody tr:hover { background:rgba(16,185,129,.04); }
+  tbody tr:last-child { border-bottom:none; }
+
+  /* ── Slab bar ── */
+  .slab-bar { height:8px; border-radius:4px; transition:width .8s cubic-bezier(.4,0,.2,1); }
+
+  /* ── Pulse on CTA ── */
+  @keyframes pg { 0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45)} 50%{box-shadow:0 0 0 10px rgba(16,185,129,0)} }
+  .btn-pulse { animation:pg 2.4s infinite; }
+
+  /* ── Fade in ── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation:fadeUp .45s ease forwards; }
+
+  /* ── Tag ── */
+  .tag { display:inline-flex;align-items:center;gap:4px;
+    padding:2px 10px; border-radius:99px; font-size:.7rem; font-weight:600; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════════════════ -->
+<header style="background:#0f172acc;border-bottom:1px solid #1e293b;backdrop-filter:blur(12px)"
+        class="sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div style="background:#10b98115;border:1px solid #10b98133"
+           class="w-9 h-9 rounded-xl flex items-center justify-center">
+        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm font-bold text-slate-100 leading-tight">Smart Energy &amp; Carbon Dashboard</p>
+        <p class="text-xs text-slate-500 leading-tight">DEWA Slab Engine · Shams Dubai Net-Metering · UAE CO₂</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="tag" style="background:#10b98115;border:1px solid #10b98130;color:#10b981">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>Live Engine
+      </span>
+      <span class="text-xs text-slate-600 hidden sm:block">Dubai, UAE</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MAIN
+════════════════════════════════════════════════════════════════ -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+  <!-- ─────────────────────────────────────────────────────────
+       § 1  APPLIANCE TABLE
+  ───────────────────────────────────────────────────────────── -->
+  <section>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+      <div>
+        <h2 class="sec-title text-base font-bold text-slate-100">Appliance Inventory</h2>
+        <p class="text-xs text-slate-500 mt-2">Define your household devices and daily operating profiles.</p>
+      </div>
+      <button onclick="addRow()" class="btn-pulse shrink-0 flex items-center gap-2 px-4 py-2.5
+          bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-semibold rounded-xl
+          transition-colors shadow-lg shadow-emerald-500/20">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>Add Appliance
+      </button>
+    </div>
+
+    <div class="card overflow-hidden">
+      <div style="overflow-x:auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="px-4 py-3 text-left whitespace-nowrap">Appliance Preset</th>
+              <th class="px-4 py-3 text-left whitespace-nowrap">Category</th>
+              <th class="px-4 py-3 text-center whitespace-nowrap">Qty</th>
+              <th class="px-4 py-3 text-center whitespace-nowrap">Wattage (W)</th>
+              <th class="px-4 py-3 text-center whitespace-nowrap">Daily Hrs</th>
+              <th class="px-4 py-3 text-center whitespace-nowrap">Monthly kWh</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody id="appTbody"></tbody>
+        </table>
+      </div>
+      <!-- footer -->
+      <div style="background:#0f172a66;border-top:1px solid #334155"
+           class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-slate-500" id="rowCount">0 appliances</span>
+        <div class="flex items-center gap-3">
+          <span class="text-xs text-slate-500">Total:</span>
+          <span class="text-sm font-bold text-emerald-400" id="tblTotal">0.0 kWh / mo</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────────────────
+       § 2  CONFIG PANEL (3-col)
+  ───────────────────────────────────────────────────────────── -->
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+    <!-- DEWA Tariff -->
+    <div class="card p-5">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div style="background:#3b82f615;border:1px solid #3b82f630"
+             class="w-7 h-7 rounded-lg flex items-center justify-center">
+          <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01
+                     M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-100">DEWA Tariff Engine</h3>
+      </div>
+
+      <div class="space-y-2 mb-4 text-xs">
+        <p class="text-slate-500 font-semibold uppercase tracking-wider text-xs mb-2">Residential Slab Rates</p>
+        <div class="flex justify-between items-center py-2 px-3 rounded-lg" style="background:#0f172a">
+          <div><p class="font-medium text-slate-300">Slab 1 — 0 to 2,000 kWh</p><p class="text-slate-500">Base tier</p></div>
+          <span class="font-bold text-emerald-400">AED 0.23/kWh</span>
+        </div>
+        <div class="flex justify-between items-center py-2 px-3 rounded-lg" style="background:#0f172a">
+          <div><p class="font-medium text-slate-300">Slab 2 — 2,001 to 4,000 kWh</p><p class="text-slate-500">Elevated tier</p></div>
+          <span class="font-bold text-amber-400">AED 0.28/kWh</span>
+        </div>
+        <div class="flex justify-between items-center py-2 px-3 rounded-lg" style="background:#0f172a">
+          <div><p class="font-medium text-slate-300">Fuel Surcharge (all kWh)</p><p class="text-slate-500">Flat levy</p></div>
+          <span class="font-bold text-orange-400">AED 0.06/kWh</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-3 py-3 rounded-lg" style="background:#0f172a;border:1px solid #334155">
+        <div>
+          <p class="text-xs font-medium text-slate-300">Municipality Housing Fee</p>
+          <p class="text-xs text-slate-500">+5% on monthly total</p>
+        </div>
+        <label class="tog"><input type="checkbox" id="muniToggle" checked onchange="liveUpdate()">
+          <span class="tog-slider"></span></label>
+      </div>
+    </div>
+
+    <!-- Solar -->
+    <div class="card p-5">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div style="background:#eab30815;border:1px solid #eab30830"
+             class="w-7 h-7 rounded-lg flex items-center justify-center">
+          <svg class="w-3.5 h-3.5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707
+                     M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707
+                     M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-100">Shams Dubai Solar</h3>
+      </div>
+
+      <div class="flex items-center justify-between px-3 py-3 rounded-lg mb-4"
+           style="background:#0f172a;border:1px solid #334155">
+        <div>
+          <p class="text-xs font-medium text-slate-300">Enable Net-Metering</p>
+          <p class="text-xs text-slate-500">Shams Dubai programme</p>
+        </div>
+        <label class="tog"><input type="checkbox" id="solarToggle" onchange="toggleSolar()">
+          <span class="tog-slider"></span></label>
+      </div>
+
+      <!-- Solar inputs -->
+      <div id="solarInputs" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 font-medium mb-1.5">Solar Array Size (kWp)</label>
+          <input type="number" id="solarKwp" value="5" min="0.5" max="500" step="0.5"
+                 class="w-full px-3 py-2 text-sm" onchange="liveUpdate()">
+        </div>
+        <div class="space-y-1.5 text-xs px-3 py-2.5 rounded-lg" style="background:#0f172a">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Peak sun hours / day</span>
+            <span class="font-medium text-yellow-400">5.5 hrs</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Monthly generation</span>
+            <span class="font-medium text-emerald-400" id="solarGenText">— kWh</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Net consumption</span>
+            <span class="font-medium text-blue-400" id="netConsText">— kWh</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Placeholder -->
+      <div id="solarPlaceholder" class="text-center py-5">
+        <div class="w-10 h-10 mx-auto mb-2 rounded-full flex items-center justify-center"
+             style="background:#eab30808;border:1px solid #eab30820">
+          <svg class="w-5 h-5" style="color:#eab30840" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707
+                     M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707
+                     M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </div>
+        <p class="text-xs text-slate-600">Enable solar to simulate net-metering savings</p>
+      </div>
+    </div>
+
+    <!-- Carbon Settings -->
+    <div class="card p-5">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div style="background:#10b98115;border:1px solid #10b98130"
+             class="w-7 h-7 rounded-lg flex items-center justify-center">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945
+                     M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0
+                     2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/>
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-100">Carbon Settings</h3>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-xs text-slate-400 font-medium mb-1.5">UAE Grid Intensity (kg CO₂/kWh)</label>
+        <input type="number" id="gridIntensity" value="0.4" min="0.05" max="1.5" step="0.01"
+               class="w-full px-3 py-2 text-sm" onchange="liveUpdate()">
+        <p class="text-xs text-slate-600 mt-1">Default: 0.4 kg CO₂/kWh (UAE regional average)</p>
+      </div>
+
+      <div class="space-y-1 text-xs">
+        <p class="text-slate-500 font-semibold uppercase tracking-wider mb-2">Equivalency Constants</p>
+        <div class="flex justify-between py-1.5"><span class="text-slate-500">Urban tree / year</span><span class="text-emerald-400">21.77 kg CO₂</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-500">Passenger car / km</span><span class="text-slate-400">0.21 kg CO₂</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-slate-500">Short-haul flight / hr</span><span class="text-slate-400">90 kg CO₂</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────────────────
+       CTA
+  ───────────────────────────────────────────────────────────── -->
+  <div class="flex justify-center">
+    <button onclick="runAnalysis()"
+      class="flex items-center gap-3 px-9 py-3.5 font-bold text-white rounded-xl
+             transition-all shadow-xl shadow-emerald-500/25"
+      style="background:linear-gradient(135deg,#059669,#10b981)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01
+                 M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+      </svg>
+      Run Full Energy Analysis
+    </button>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────
+       § 3  RESULTS (hidden until analysis runs)
+  ───────────────────────────────────────────────────────────── -->
+  <section id="results" class="hidden space-y-5 fade-up">
+
+    <!-- KPI row -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Total kWh -->
+      <div class="card p-4">
+        <div class="flex items-start justify-between mb-3">
+          <div style="background:#3b82f615;border:1px solid #3b82f625"
+               class="w-8 h-8 rounded-lg flex items-center justify-center">
+            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <span class="tag text-slate-500" style="background:#0f172a">Monthly</span>
+        </div>
+        <p class="text-2xl font-bold text-slate-100" id="kpiKwh">—</p>
+        <p class="text-xs text-slate-500 mt-0.5">Total Consumption (kWh)</p>
+      </div>
+      <!-- Grid cost -->
+      <div class="card p-4">
+        <div class="flex items-start justify-between mb-3">
+          <div style="background:#f59e0b15;border:1px solid #f59e0b25"
+               class="w-8 h-8 rounded-lg flex items-center justify-center">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2
+                       m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11
+                       0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <span class="tag text-slate-500" style="background:#0f172a">DEWA</span>
+        </div>
+        <p class="text-2xl font-bold text-amber-400" id="kpiCost">—</p>
+        <p class="text-xs text-slate-500 mt-0.5">Grid Monthly Cost (AED)</p>
+      </div>
+      <!-- Carbon -->
+      <div class="card p-4">
+        <div class="flex items-start justify-between mb-3">
+          <div style="background:#ef444415;border:1px solid #ef444425"
+               class="w-8 h-8 rounded-lg flex items-center justify-center">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945
+                       M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0
+                       2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/>
+            </svg>
+          </div>
+          <span class="tag text-slate-500" style="background:#0f172a">Monthly</span>
+        </div>
+        <p class="text-2xl font-bold text-red-400" id="kpiCarbon">—</p>
+        <p class="text-xs text-slate-500 mt-0.5">Carbon Footprint (kg CO₂)</p>
+      </div>
+      <!-- 4th dynamic card -->
+      <div class="card p-4" id="kpi4Card">
+        <div class="flex items-start justify-between mb-3">
+          <div style="background:#10b98115;border:1px solid #10b98125"
+               class="w-8 h-8 rounded-lg flex items-center justify-center">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707
+                       M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707
+                       M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+          </div>
+          <span class="tag text-emerald-400" style="background:#10b98112;border:1px solid #10b98130" id="kpi4Tag">Solar</span>
+        </div>
+        <p class="text-2xl font-bold text-emerald-400" id="kpi4Val">—</p>
+        <p class="text-xs text-slate-500 mt-0.5" id="kpi4Label">Net-Metering Savings (AED)</p>
+      </div>
+    </div>
+
+    <!-- DEWA slab breakdown -->
+    <div class="card p-5">
+      <h3 class="sec-title text-sm font-bold text-slate-100">DEWA Slab Cost Breakdown</h3>
+      <div class="mt-6 space-y-4" id="slabBreakdown"></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="card p-5">
+        <h3 class="sec-title text-sm font-bold text-slate-100">Consumption by Category</h3>
+        <p class="text-xs text-slate-500 mt-3 mb-4">Monthly kWh share across appliance categories.</p>
+        <div style="position:relative;height:280px"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="sec-title text-sm font-bold text-slate-100">Grid vs. Post-Solar Cost</h3>
+        <p class="text-xs text-slate-500 mt-3 mb-4">Stacked monthly bill before and after net-metering.</p>
+        <div style="position:relative;height:280px"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Carbon equivalency -->
+    <div class="card p-5">
+      <h3 class="sec-title text-sm font-bold text-slate-100">Carbon Equivalency Translations</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6" id="carbonCards"></div>
+    </div>
+
+    <!-- Advisory -->
+    <div class="advisory-card p-6">
+      <div class="flex flex-wrap items-center gap-3 mb-5">
+        <div style="background:#10b98115;border:1px solid #10b98130"
+             class="w-9 h-9 rounded-xl flex items-center justify-center">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3
+                     m1.636-6.364l.707.707M12 21v-1m-6.364-1.636l.707-.707
+                     M5.636 5.636l.707.707M18.364 18.364l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-slate-100">Eco-Diagnostic Advisory</p>
+          <p class="text-xs text-slate-500">Algorithmic optimization strategy for your usage profile</p>
+        </div>
+        <span class="ml-auto tag text-emerald-400"
+              style="background:#10b98112;border:1px solid #10b98130">Algorithmic Analysis</span>
+      </div>
+      <div id="advisoryContent"></div>
+    </div>
+
+  </section>
+
+  <!-- Empty state -->
+  <div id="emptyState" class="text-center py-20">
+    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center"
+         style="background:#10b98108;border:1px solid #10b98115">
+      <svg class="w-8 h-8" style="color:#10b98130" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+    </div>
+    <h3 class="text-lg font-semibold text-slate-600 mb-2">No Analysis Yet</h3>
+    <p class="text-sm text-slate-700 max-w-xs mx-auto">
+      Add appliances above, configure settings, then click<br>
+      <strong class="text-slate-500">Run Full Energy Analysis</strong>.
+    </p>
+  </div>
+
+</main>
+
+<footer style="border-top:1px solid #1e293b" class="mt-16 py-5">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row
+              items-center justify-between gap-1 text-xs text-slate-700">
+    <span>Smart Energy &amp; Carbon Analytics Dashboard · Academic Portfolio</span>
+    <span>DEWA Tariff 2024 · Shams Dubai · UAE Grid 0.4 kg CO₂/kWh</span>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     JAVASCRIPT ENGINE
+════════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── Constants ────────────────────────────────────────────────────────────────
+
+/**
+ * Appliance presets: typical operational wattage and billing category.
+ * Wattages reflect real-world draw, not peak nameplate ratings.
+ */
+const PRESETS = {
+  'Central AC':          { w: 3500, cat: 'HVAC' },
+  'Split AC':            { w: 1500, cat: 'HVAC' },
+  'Refrigerator':        { w: 150,  cat: 'Kitchen' },
+  'Gaming PC':           { w: 450,  cat: 'Computing' },
+  'Laptop':              { w: 65,   cat: 'Computing' },
+  'LED Lighting Array':  { w: 80,   cat: 'Lighting' },
+  'EV Charger':          { w: 7200, cat: 'Transport' },
+  'Microwave':           { w: 1200, cat: 'Kitchen' },
+  'Washing Machine':     { w: 500,  cat: 'Appliances' },
+  'Custom':              { w: 100,  cat: 'Other' },
+};
+
+/**
+ * DEWA Residential Electricity Tariff (2024).
+ * Reference: Dubai Electricity & Water Authority Schedule of Charges.
+ */
+const DEWA = {
+  SLAB1_MAX:  2000,  // kWh/month ceiling for Slab 1
+  SLAB1_RATE: 0.23,  // AED per kWh
+  SLAB2_MAX:  4000,  // kWh/month ceiling for Slab 2
+  SLAB2_RATE: 0.28,  // AED per kWh
+  FUEL:       0.06,  // AED per kWh — flat fuel surcharge on all consumption
+  MUNI_PCT:   0.05,  // 5% Municipality Housing Fee (optional)
+};
+
+const SOLAR_PSH   = 5.5;   // Dubai peak sun hours per day (DNI-adjusted)
+const SOLAR_DAYS  = 30;    // days per billing month
+
+/** Urban tree annual CO₂ sequestration (USDA Forest Service). */
+const TREE_KG_YR  = 21.77;
+const CAR_KM_KG   = 0.21;
+const FLIGHT_HR_KG = 90;
+
+const CAT_COLORS = {
+  'HVAC':       '#3b82f6',
+  'Kitchen':    '#f59e0b',
+  'Computing':  '#8b5cf6',
+  'Lighting':   '#fbbf24',
+  'Transport':  '#06b6d4',
+  'Appliances': '#ec4899',
+  'Other':      '#94a3b8',
+};
+
+let rowId = 0;
+let pieInst = null, barInst = null;
+
+// ── Appliance Table ───────────────────────────────────────────────────────────
+
+/** Adds a new appliance row with optional preset defaults. */
+function addRow(preset = 'Split AC', qty = 1, watts = null, hours = 8) {
+  const id  = ++rowId;
+  const pre = PRESETS[preset] || PRESETS['Custom'];
+  const w   = watts ?? pre.w;
+
+  const tr = document.createElement('tr');
+  tr.id = `R${id}`;
+  tr.innerHTML = `
+    <td class="px-4 py-3">
+      <select id="P${id}" class="text-xs py-1.5 px-2 w-44 focus:outline-none"
+              onchange="onPreset(${id})">
+        ${Object.keys(PRESETS).map(n =>
+          `<option${n === preset ? ' selected' : ''}>${n}</option>`).join('')}
+      </select>
+    </td>
+    <td class="px-4 py-3">
+      <span id="C${id}"
+            class="text-xs px-2 py-0.5 rounded-full font-medium"
+            style="background:#33415540;color:#94a3b8">${pre.cat}</span>
+    </td>
+    <td class="px-4 py-3">
+      <input type="number" id="Q${id}" value="${qty}" min="1" max="99"
+             class="w-14 text-center text-xs py-1.5" onchange="rowKwh(${id})">
+    </td>
+    <td class="px-4 py-3">
+      <input type="number" id="W${id}" value="${w}" min="1" max="100000"
+             class="w-20 text-center text-xs py-1.5" onchange="rowKwh(${id})">
+    </td>
+    <td class="px-4 py-3">
+      <input type="number" id="H${id}" value="${hours}" min="0.1" max="24" step="0.5"
+             class="w-16 text-center text-xs py-1.5" onchange="rowKwh(${id})">
+    </td>
+    <td class="px-4 py-3 text-center">
+      <span id="K${id}" class="text-xs font-bold text-emerald-400">
+        ${monthlyKwh(w, qty, hours).toFixed(1)}
+      </span>
+    </td>
+    <td class="px-4 py-3 text-center">
+      <button onclick="delRow(${id})"
+              class="w-6 h-6 rounded-md flex items-center justify-center mx-auto transition-colors"
+              style="background:#ef444415;color:#f87171"
+              onmouseover="this.style.background='#ef444430'"
+              onmouseout="this.style.background='#ef444415'">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </td>`;
+  document.getElementById('appTbody').appendChild(tr);
+  updateFooter();
+}
+
+/** Removes a row with a brief fade-out transition. */
+function delRow(id) {
+  const r = document.getElementById(`R${id}`);
+  if (!r) return;
+  r.style.transition = 'opacity .2s, transform .2s';
+  r.style.opacity = '0'; r.style.transform = 'translateX(8px)';
+  setTimeout(() => { r.remove(); updateFooter(); }, 220);
+}
+
+/** Syncs wattage and category when the preset dropdown changes. */
+function onPreset(id) {
+  const name = document.getElementById(`P${id}`).value;
+  const pre  = PRESETS[name] || PRESETS['Custom'];
+  document.getElementById(`W${id}`).value   = pre.w;
+  document.getElementById(`C${id}`).textContent = pre.cat;
+  rowKwh(id);
+}
+
+/**
+ * Returns monthly kWh for one appliance.
+ * Formula: (W × qty × hrs/day × 30 days) / 1000
+ */
+function monthlyKwh(w, qty, hrs) {
+  return (w * qty * hrs * 30) / 1000;
+}
+
+/** Recalculates and displays the kWh cell for a single row. */
+function rowKwh(id) {
+  const w   = parseFloat(document.getElementById(`W${id}`).value) || 0;
+  const qty = parseInt  (document.getElementById(`Q${id}`).value) || 1;
+  const hrs = parseFloat(document.getElementById(`H${id}`).value) || 0;
+  document.getElementById(`K${id}`).textContent = monthlyKwh(w, qty, hrs).toFixed(1);
+  updateFooter();
+}
+
+/** Refreshes the footer totals row below the table. */
+function updateFooter() {
+  const rows = getRows();
+  const tot  = rows.reduce((s, r) => s + r.kwh, 0);
+  document.getElementById('tblTotal').textContent =
+    `${tot.toFixed(1)} kWh / mo`;
+  document.getElementById('rowCount').textContent =
+    `${rows.length} appliance${rows.length !== 1 ? 's' : ''}`;
+}
+
+/**
+ * Reads every visible appliance row from the DOM.
+ * @returns {Array<{name,cat,w,qty,hrs,kwh}>}
+ */
+function getRows() {
+  return [...document.querySelectorAll('[id^="R"]')].map(r => {
+    const id  = r.id.slice(1);
+    const w   = parseFloat(document.getElementById(`W${id}`).value) || 0;
+    const qty = parseInt  (document.getElementById(`Q${id}`).value) || 1;
+    const hrs = parseFloat(document.getElementById(`H${id}`).value) || 0;
+    return {
+      name: document.getElementById(`P${id}`).value,
+      cat:  document.getElementById(`C${id}`).textContent.trim(),
+      w, qty, hrs,
+      kwh: monthlyKwh(w, qty, hrs),
+    };
+  });
+}
+
+// ── DEWA Tariff Engine ────────────────────────────────────────────────────────
+
+/**
+ * Computes the monthly DEWA residential electricity bill.
+ *
+ * Tariff structure:
+ *   Slab 1 : first 2,000 kWh  @ AED 0.23
+ *   Slab 2 : 2,001–4,000 kWh  @ AED 0.28
+ *   Fuel surcharge             @ AED 0.06 (flat, all kWh)
+ *   Municipality Fee           : optional 5% on energy subtotal
+ *
+ * @param {number}  kwh   - Monthly consumption (kWh)
+ * @param {boolean} muni  - Include 5% municipality fee
+ * @returns {{ s1Kwh, s1Cost, s2Kwh, s2Cost, fuel, sub, muniAmt, total, avgRate }}
+ */
+function calcDEWA(kwh, muni) {
+  const s1Kwh   = Math.min(kwh, DEWA.SLAB1_MAX);
+  const s1Cost  = s1Kwh * DEWA.SLAB1_RATE;
+
+  const s2Kwh   = Math.max(0, Math.min(kwh - DEWA.SLAB1_MAX, DEWA.SLAB2_MAX - DEWA.SLAB1_MAX));
+  const s2Cost  = s2Kwh * DEWA.SLAB2_RATE;
+
+  const fuel    = kwh * DEWA.FUEL;
+  const sub     = s1Cost + s2Cost + fuel;
+  const muniAmt = muni ? sub * DEWA.MUNI_PCT : 0;
+  const total   = sub + muniAmt;
+  const avgRate = kwh > 0 ? total / kwh : 0;
+
+  return { s1Kwh, s1Cost, s2Kwh, s2Cost, fuel, sub, muniAmt, total, avgRate };
+}
+
+// ── Solar Engine ─────────────────────────────────────────────────────────────
+
+/**
+ * Monthly solar generation (kWh) = kWp × 5.5 PSH × 30 days.
+ * Net consumption is floored at zero (no feed-in export credit modelled here).
+ */
+function calcSolar(kWp) {
+  return kWp * SOLAR_PSH * SOLAR_DAYS;
+}
+
+/** Toggles the solar configuration panel and refreshes live preview. */
+function toggleSolar() {
+  const on = document.getElementById('solarToggle').checked;
+  document.getElementById('solarInputs').classList.toggle('hidden', !on);
+  document.getElementById('solarPlaceholder').classList.toggle('hidden', on);
+  liveUpdate();
+}
+
+/** Live preview of solar generation/net figures while user adjusts kWp. */
+function liveUpdate() {
+  const sOn  = document.getElementById('solarToggle').checked;
+  const kWp  = parseFloat(document.getElementById('solarKwp').value) || 0;
+  const tot  = getRows().reduce((s, r) => s + r.kwh, 0);
+  const gen  = sOn ? calcSolar(kWp) : 0;
+  const net  = Math.max(0, tot - gen);
+  document.getElementById('solarGenText').textContent  = `${gen.toFixed(1)} kWh`;
+  document.getElementById('netConsText').textContent   = `${net.toFixed(1)} kWh`;
+}
+
+// ── Main Analysis Pipeline ────────────────────────────────────────────────────
+
+/** Entry point — orchestrates all calculation and render steps. */
+function runAnalysis() {
+  const rows = getRows();
+  if (!rows.length) { toast('Add at least one appliance first.', 'warn'); return; }
+
+  // 1. Aggregate
+  const totalKwh = rows.reduce((s, r) => s + r.kwh, 0);
+
+  // 2. Solar net-metering
+  const sOn  = document.getElementById('solarToggle').checked;
+  const kWp  = sOn ? (parseFloat(document.getElementById('solarKwp').value) || 0) : 0;
+  const gen  = sOn ? calcSolar(kWp) : 0;
+  const netKwh = Math.max(0, totalKwh - gen);
+
+  // 3. Tariff calculations
+  const muni     = document.getElementById('muniToggle').checked;
+  const gridBill = calcDEWA(totalKwh, muni);   // no solar
+  const solBill  = calcDEWA(netKwh,   muni);   // post-solar net
+
+  // 4. Carbon
+  const gi       = parseFloat(document.getElementById('gridIntensity').value) || 0.4;
+  const carbonKg = netKwh  * gi;
+  const offsetKg = gen     * gi;
+
+  // 5. Render
+  renderKPIs(totalKwh, gridBill, solBill, carbonKg, sOn, gen);
+  renderSlabs(netKwh, solBill, muni);
+  renderCharts(rows, gridBill, solBill);
+  renderCarbonCards(carbonKg, offsetKg, sOn);
+  renderAdvisory(rows, gridBill, solBill, sOn, gi);
+
+  // 6. Reveal
+  document.getElementById('results').classList.remove('hidden');
+  document.getElementById('emptyState').classList.add('hidden');
+  setTimeout(() =>
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}
+
+// ── KPI Cards ─────────────────────────────────────────────────────────────────
+
+function renderKPIs(totalKwh, gridBill, solBill, carbonKg, sOn, gen) {
+  document.getElementById('kpiKwh').textContent    = `${totalKwh.toFixed(0)} kWh`;
+  document.getElementById('kpiCost').textContent   = `AED ${gridBill.total.toFixed(2)}`;
+  document.getElementById('kpiCarbon').textContent = `${carbonKg.toFixed(1)} kg`;
+
+  if (sOn && gen > 0) {
+    const saving = gridBill.total - solBill.total;
+    document.getElementById('kpi4Val').textContent   = `AED ${saving.toFixed(2)}`;
+    document.getElementById('kpi4Label').textContent = 'Net-Metering Savings (AED)';
+  } else {
+    const daily = (totalKwh / 30).toFixed(1);
+    document.getElementById('kpi4Val').textContent   = `${daily} kWh`;
+    document.getElementById('kpi4Label').textContent = 'Avg Daily Consumption';
+    document.getElementById('kpi4Tag').textContent   = 'Daily';
+  }
+}
+
+// ── Slab Breakdown ────────────────────────────────────────────────────────────
+
+function renderSlabs(netKwh, bill, muni) {
+  const bars = [
+    { label: 'Slab 1 — 0 to 2,000 kWh',    kwh: bill.s1Kwh, cost: bill.s1Cost, max: 2000,  color: '#10b981', rate: 'AED 0.23' },
+    { label: 'Slab 2 — 2,001 to 4,000 kWh', kwh: bill.s2Kwh, cost: bill.s2Cost, max: 2000,  color: '#f59e0b', rate: 'AED 0.28' },
+    { label: 'Fuel Surcharge (all kWh)',      kwh: netKwh,     cost: bill.fuel,   max: 4000,  color: '#f97316', rate: 'AED 0.06' },
+  ];
+
+  document.getElementById('slabBreakdown').innerHTML =
+    bars.map(b => {
+      const pct = b.max > 0 ? Math.min((b.kwh / b.max) * 100, 100) : 0;
+      return `
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-medium text-slate-400">${b.label}</span>
+            <div class="flex items-center gap-4">
+              <span class="text-slate-500">${b.kwh.toFixed(1)} kWh @ ${b.rate}/kWh</span>
+              <span class="font-bold" style="color:${b.color}">AED ${b.cost.toFixed(2)}</span>
+            </div>
+          </div>
+          <div class="h-2 rounded-full overflow-hidden" style="background:#0f172a">
+            <div class="slab-bar" style="width:${pct}%;background:${b.color}"></div>
+          </div>
+        </div>`;
+    }).join('') + `
+    <div class="flex items-center justify-between pt-3 text-xs"
+         style="border-top:1px solid #334155">
+      <span class="text-slate-500">Municipality Fee (5%) — ${muni ? 'Applied' : 'Waived'}</span>
+      <span class="font-bold text-slate-300">AED ${bill.muniAmt.toFixed(2)}</span>
+    </div>
+    <div class="flex items-center justify-between pt-2"
+         style="border-top:1px solid #10b98130">
+      <span class="text-sm font-bold text-slate-100">Total Monthly Bill</span>
+      <span class="text-sm font-bold text-emerald-400">AED ${bill.total.toFixed(2)}</span>
+    </div>`;
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────────
+
+const CHART_DEFAULTS = {
+  tooltip: {
+    backgroundColor: '#1e293b',
+    borderColor: '#334155',
+    borderWidth: 1,
+    titleColor: '#f1f5f9',
+    bodyColor: '#94a3b8',
+  },
+  legend: {
+    labels: { color: '#94a3b8', font: { size: 11 }, padding: 12, usePointStyle: true },
+  },
+};
+
+/** Doughnut: energy consumption aggregated by appliance category. */
+function renderCharts(rows, gridBill, solBill) {
+  // Aggregate by category
+  const bycat = {};
+  rows.forEach(r => { bycat[r.cat] = (bycat[r.cat] || 0) + r.kwh; });
+  const cats   = Object.keys(bycat);
+  const vals   = cats.map(c => bycat[c]);
+  const colors = cats.map(c => CAT_COLORS[c] || '#94a3b8');
+
+  if (pieInst) pieInst.destroy();
+  pieInst = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: cats,
+      datasets: [{
+        data: vals,
+        backgroundColor: colors.map(c => c + 'bb'),
+        borderColor: colors,
+        borderWidth: 2,
+        hoverOffset: 6,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: {
+        legend: { ...CHART_DEFAULTS.legend, position: 'bottom' },
+        tooltip: {
+          ...CHART_DEFAULTS.tooltip,
+          callbacks: { label: c => ` ${c.label}: ${c.parsed.toFixed(1)} kWh` },
+        },
+      },
+    },
+  });
+
+  // Stacked bar: grid vs solar bill components
+  if (barInst) barInst.destroy();
+  barInst = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Without Solar', 'With Solar'],
+      datasets: [
+        { label: 'Slab 1 (AED)',           data: [gridBill.s1Cost,  solBill.s1Cost],  backgroundColor: '#10b98180', borderColor: '#10b981', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Slab 2 (AED)',           data: [gridBill.s2Cost,  solBill.s2Cost],  backgroundColor: '#f59e0b80', borderColor: '#f59e0b', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Fuel Surcharge (AED)',   data: [gridBill.fuel,    solBill.fuel],    backgroundColor: '#f9731680', borderColor: '#f97316', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Municipality Fee (AED)', data: [gridBill.muniAmt, solBill.muniAmt], backgroundColor: '#8b5cf680', borderColor: '#8b5cf6', borderWidth: 1.5, borderRadius: 4 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { stacked: true, ticks: { color: '#64748b', font: { size: 11 } }, grid: { color: '#1e293b' } },
+        y: {
+          stacked: true,
+          ticks: { color: '#64748b', font: { size: 11 }, callback: v => `AED ${v}` },
+          grid: { color: '#1e293b60' },
+        },
+      },
+      plugins: {
+        legend: { ...CHART_DEFAULTS.legend, position: 'bottom' },
+        tooltip: {
+          ...CHART_DEFAULTS.tooltip,
+          callbacks: { label: c => ` ${c.dataset.label}: AED ${c.parsed.y.toFixed(2)}` },
+        },
+      },
+    },
+  });
+}
+
+// ── Carbon Equivalency Cards ──────────────────────────────────────────────────
+
+function renderCarbonCards(carbonKg, offsetKg, sOn) {
+  const annual     = carbonKg * 12;
+  const treesNeeded = (annual / TREE_KG_YR).toFixed(1);
+  const carKm      = Math.round(carbonKg / CAR_KM_KG).toLocaleString();
+  const flights    = (carbonKg / FLIGHT_HR_KG).toFixed(1);
+  const offsetAnn  = offsetKg * 12;
+  const treesOff   = sOn && offsetAnn > 0 ? (offsetAnn / TREE_KG_YR).toFixed(1) : null;
+
+  const items = [
+    { emoji:'🌳', val: treesNeeded,          unit:'urban trees needed',     desc:'to sequester annual CO₂ footprint',      col:'#10b981' },
+    { emoji:'🚗', val: carKm,                unit:'km driven equivalent',   desc:'passenger car distance equivalent',       col:'#3b82f6' },
+    { emoji:'✈️', val: flights,              unit:'short-haul flight hours', desc:'equivalent aviation emissions',          col:'#f59e0b' },
+    { emoji:'☀️', val: treesOff ?? '—',     unit: sOn ? 'trees offset/yr' : 'solar inactive',
+      desc: sOn ? 'annual offset from solar net-metering' : 'enable Shams Dubai solar to see offset', col: sOn ? '#10b981' : '#475569' },
+  ];
+
+  document.getElementById('carbonCards').innerHTML = items.map(i => `
+    <div class="text-center p-4 rounded-xl hover:border-slate-600 transition-colors"
+         style="background:#0f172a;border:1px solid #334155">
+      <div class="text-2xl mb-2">${i.emoji}</div>
+      <div class="text-xl font-bold" style="color:${i.col}">${i.val}</div>
+      <div class="text-xs font-medium text-slate-300 mt-0.5 mb-1">${i.unit}</div>
+      <div class="text-xs text-slate-600 leading-relaxed">${i.desc}</div>
+    </div>`).join('');
+}
+
+// ── Eco-Diagnostic Advisory ───────────────────────────────────────────────────
+
+/**
+ * Identifies the top cost and carbon contributor from the appliance dataset,
+ * then renders a bespoke, category-specific optimization strategy.
+ *
+ * Strategy branches:
+ *   HVAC        → thermostat setpoint, inverter upgrade, solar pairing
+ *   Computing   → power management, GPU undervolting, phantom load
+ *   Kitchen     → refrigerator maintenance, load timing, Energy Star
+ *   Lighting    → occupancy automation, daylight harvesting
+ *   Transport   → solar-aligned EV scheduling, dynamic load balancing
+ *   Appliances  → slab-aware scheduling, cold wash, ESMA audit
+ *   Other       → metering audit, 20% reduction rule
+ */
+function renderAdvisory(rows, gridBill, solBill, sOn, gi) {
+  const sorted     = [...rows].sort((a, b) => b.kwh - a.kwh);
+  const topCost    = sorted[0];
+  const topCarbon  = [...rows].sort((a, b) => b.kwh - a.kwh)[0]; // same metric; carbon ∝ kwh
+  const totalKwh   = rows.reduce((s, r) => s + r.kwh, 0);
+  const share      = ((topCost.kwh / totalKwh) * 100).toFixed(1);
+  const topCarbKg  = (topCarbon.kwh * gi).toFixed(1);
+  const saving     = (gridBill.total - solBill.total).toFixed(2);
+
+  const strategy   = buildStrategy(topCost, share, gridBill);
+
+  document.getElementById('advisoryContent').innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+      <div class="rounded-xl p-4" style="background:#0f172a;border:1px solid #f59e0b30">
+        <p class="text-xs font-semibold uppercase tracking-wider mb-2" style="color:#f59e0b80">Top Cost Driver</p>
+        <p class="text-base font-bold text-amber-400">${topCost.name}</p>
+        <p class="text-xs text-slate-500 mt-0.5">${topCost.kwh.toFixed(1)} kWh/mo · ${share}% of load</p>
+        <p class="text-xs text-slate-600 mt-1">${topCost.qty}× @ ${topCost.w}W · ${topCost.hrs}h/day</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:#0f172a;border:1px solid #ef444430">
+        <p class="text-xs font-semibold uppercase tracking-wider mb-2" style="color:#f8717180">Top Carbon Emitter</p>
+        <p class="text-base font-bold text-red-400">${topCarbon.name}</p>
+        <p class="text-xs text-slate-500 mt-0.5">${topCarbKg} kg CO₂ / month</p>
+        <p class="text-xs text-slate-600 mt-1">Category: ${topCarbon.cat}</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:#0f172a;border:1px solid #10b98130">
+        <p class="text-xs font-semibold uppercase tracking-wider mb-2" style="color:#10b98180">Solar Impact</p>
+        ${sOn
+          ? `<p class="text-base font-bold text-emerald-400">AED ${saving}</p>
+             <p class="text-xs text-slate-500 mt-0.5">Monthly savings via net-metering</p>
+             <p class="text-xs text-slate-600 mt-1">Estimated payback: 4–7 years</p>`
+          : `<p class="text-base font-bold text-slate-500">Not Active</p>
+             <p class="text-xs text-slate-600 mt-0.5">Enable Shams Dubai solar simulation</p>`}
+      </div>
+    </div>
+
+    <div class="rounded-xl p-5" style="background:#0f172a80;border:1px solid #10b98125">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0
+                   3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806
+                   1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0
+                   01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42
+                   3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806
+                   -1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0
+                   013.138-3.138z"/>
+        </svg>
+        <span class="text-sm font-bold text-emerald-400">Personalized Optimization Strategy</span>
+        <span class="ml-auto text-xs text-slate-600">Based on: ${topCost.name} (${share}% of load)</span>
+      </div>
+      <div class="space-y-4">
+        ${strategy.map(s => `
+          <div class="flex items-start gap-3">
+            <div class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                 style="background:#10b98115;border:1px solid #10b98130">
+              <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-200 mb-0.5">${s.title}</p>
+              <p class="text-xs text-slate-500 leading-relaxed">${s.body}</p>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+/**
+ * Returns an array of {title, body} strategy items specific to the appliance's
+ * category and usage profile — wattage, hours, and DEWA slab position inform
+ * the quantitative estimates embedded in each recommendation.
+ */
+function buildStrategy(app, share, bill) {
+  const { cat, w, hrs, qty } = app;
+  const s2 = bill.s2Kwh > 0; // are we in Slab 2?
+
+  const strategies = {
+    HVAC: [
+      {
+        title: `Thermostat Optimisation — Target 24°C Setpoint`,
+        body: `Your ${app.name} (${w}W, ${hrs}h/day) represents ${share}% of your total load.
+               DEWA energy-efficiency studies show each 1°C increase in setpoint reduces compressor
+               run-time by ~6%. Shifting from 20°C → 24°C could yield 15–24% HVAC savings —
+               approximately AED ${(bill.total*0.15).toFixed(0)}–${(bill.total*0.24).toFixed(0)} per month.`,
+      },
+      {
+        title: `Pre-Cool Strategy via Smart Thermostat Scheduling`,
+        body: `Programme nightly pre-cooling (11 PM–5 AM) at 22°C, then raise the setpoint to 26°C
+               during peak afternoon hours (1 PM–5 PM). This leverages cooler overnight ambient
+               temperatures for free, reducing midday compressor on-time by 15–20%.`,
+      },
+      {
+        title: `Inverter-Grade Upgrade Evaluation`,
+        body: `Fixed-speed non-inverter compressors draw ${w}W continuously when active. A
+               5-star inverter-rated unit of equivalent BTU capacity reduces average draw by
+               30–40% through variable-speed modulation, with typical UAE payback in 3–4 years.`,
+      },
+      {
+        title: `Solar Pairing — Peak AC Load Matches Peak Solar`,
+        body: `AC cooling demand peaks 10 AM–4 PM — precisely when Dubai's irradiance is highest.
+               A ${(Math.ceil(w*qty/1000)+2)} kWp rooftop system would offset the majority of daytime
+               AC draw, eligible for Shams Dubai net-metering with no battery storage required.`,
+      },
+    ],
+    Computing: [
+      {
+        title: `OS Power Management — Aggressive Sleep Profiles`,
+        body: `At ${w}W active draw, enabling an OS sleep threshold of 5–10 minutes drops idle
+               consumption to ~12W. For ${hrs}h of actual active use, this can reduce the effective
+               daily draw from ${((w*hrs)/1000).toFixed(2)} kWh to under ${((w*hrs*0.65)/1000).toFixed(2)} kWh —
+               a 30–35% reduction without touching hardware.`,
+      },
+      {
+        title: `GPU Undervolting (Zero Performance Impact)`,
+        body: `For high-wattage gaming/workstation rigs, the GPU accounts for 55–70% of peak draw.
+               Using MSI Afterburner (Windows) or CoreCtrl (Linux), undervolting by 80–100 mV
+               typically saves 15–25W under full load with no frame-rate impact in 90% of titles.`,
+      },
+      {
+        title: `Phantom Load Audit on Peripherals`,
+        body: `Always-on monitors, powered USB hubs, and audio equipment on the same circuit can
+               contribute 20–80W of continuous standby draw. A smart power strip with occupancy
+               detection eliminates this automatically when the workstation session ends.`,
+      },
+    ],
+    Kitchen: [
+      {
+        title: `Refrigerator Condenser Maintenance (15% Efficiency Gain)`,
+        body: `Dust-loaded condenser coils force the compressor to run longer cycles. Cleaning
+               coils every 6 months and verifying door seals are airtight sustains 10–15% better
+               efficiency — critical for a device running 8,760 hours per year.`,
+      },
+      {
+        title: `Batch Cooking & Time-Shifting High-Draw Appliances`,
+        body: `Ovens and microwaves at ${w}W represent burst loads. Batch cooking reduces total
+               on-time by 30–50%. If solar is active, scheduling high-heat cooking between
+               10 AM–2 PM maximises direct solar consumption and minimises grid draw.`,
+      },
+      {
+        title: `Energy Star Replacement ROI Analysis`,
+        body: `Appliances over 8 years old consume 20–35% more than current ENERGY STAR models.
+               The marginal running cost of an ageing appliance in Dubai's high-consumption climate
+               often makes replacement cost-effective within 2–3 years.`,
+      },
+    ],
+    Lighting: [
+      {
+        title: `LED Arrays Are Already Optimal — Target Runtime via Automation`,
+        body: `At ${w}W, LED lighting is the most efficient category. The remaining opportunity is
+               behavioural and automated: occupancy sensors in low-traffic zones (corridors,
+               bathrooms, storage) can reduce lighting runtime by 30–50% passively.`,
+      },
+      {
+        title: `Daylight Harvesting via Photosensors`,
+        body: `In Dubai's high-irradiance climate, south/east-facing rooms receive sufficient
+               natural illuminance for 4–6 hours daily. Photosensor-controlled dimmers
+               (e.g., Lutron, Philips Hue) automatically reduce artificial lighting output when
+               daylight exceeds 300 lux — eliminating daytime lighting load in living areas.`,
+      },
+      {
+        title: `Hunt Residual Halogen / Incandescent Fixtures`,
+        body: `Decorative, outdoor, or secondary fixtures often remain non-LED. A single 60W
+               halogen replaced with a 6W LED saves ~1.6 kWh/month per fixture. Audit all
+               fittings for remaining non-LED sources and replace.`,
+      },
+    ],
+    Transport: [
+      {
+        title: `Solar-Aligned EV Charging Window (9 AM – 4 PM)`,
+        body: `Your ${(w/1000).toFixed(1)} kW EV charger is the highest-wattage device in your
+               inventory. Scheduling charging during peak solar hours maximises direct PV
+               consumption, avoids DEWA slab escalation from coincident loads, and reduces
+               net grid draw to near-zero for the charge session.`,
+      },
+      {
+        title: `Dynamic Load Management (Smart EVSE)`,
+        body: `Smart chargers (Wallbox Pulsar Plus, KEBA KeContact) implement dynamic power
+               sharing — automatically reducing charge current when other major loads (AC, oven)
+               are active simultaneously. This prevents stacking loads that push monthly
+               consumption into the higher AED 0.28 Slab 2 band.`,
+      },
+      {
+        title: `Right-Size Daily Charge Replenishment`,
+        body: `At ${hrs}h/day average, your charger delivers ${((w*hrs)/1000).toFixed(1)} kWh/day.
+               Verify this aligns with actual daily driving distance — overcharging beyond daily
+               range requirements wastes energy and accelerates lithium-ion capacity degradation.`,
+      },
+    ],
+    Appliances: [
+      {
+        title: `Cold-Water Wash Cycles — 60% Energy Reduction Per Load`,
+        body: `90% of washing machine energy is consumed heating water. Switching from 60°C to
+               30°C cycles reduces per-load energy by up to 60%. Modern detergents deliver
+               equivalent results at 30°C — no change in clean quality.`,
+      },
+      {
+        title: `Load Scheduling to Maintain Slab 1 Position`,
+        body: `Your consumption currently places you in the ${s2 ? 'Slab 2 (AED 0.28)' : 'Slab 1 (AED 0.23)'}
+               band. ${s2
+                 ? `Reducing total consumption by ${(bill.s2Kwh+1).toFixed(0)} kWh/month returns you to
+                    Slab 1, saving AED ${bill.s2Cost.toFixed(2)} per month on that delta alone.`
+                 : `You're within Slab 1 — maintain consumption below 2,000 kWh/month to retain
+                    the AED 0.23 rate and avoid the AED 0.28 escalator.`}`,
+      },
+      {
+        title: `ESMA / DEWA Green Building Efficiency Audit`,
+        body: `The Emirates Authority for Standardisation (ESMA) and DEWA jointly offer subsidised
+               home energy audits. Participants typically identify 15–25% savings opportunities
+               through insulation, appliance grading, and smart-control retrofits.`,
+      },
+    ],
+    Other: [
+      {
+        title: `Baseline Metering — Deploy Smart Plug Monitors`,
+        body: `For uncategorised devices, plug-in energy monitors (TP-Link Kasa EP25, Emporia Vue)
+               record real-world consumption vs. nameplate ratings. Many devices draw 20–40%
+               less at operating conditions — accurate data drives better decisions.`,
+      },
+      {
+        title: `Apply the 20% Runtime Reduction Rule`,
+        body: `Across DEWA residential portfolios, reducing operating hours on top consumers
+               by 20% — without replacing hardware — delivers 12–15% total bill reduction on
+               average. Reducing ${app.name} from ${hrs}h to ${(hrs*0.8).toFixed(1)}h/day is the
+               single highest-leverage, zero-cost action available.`,
+      },
+    ],
+  };
+
+  return strategies[cat] || strategies['Other'];
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+
+function toast(msg, type = 'info') {
+  const colors = {
+    info:  'background:#1e293b;border:1px solid #334155;color:#94a3b8',
+    warn:  'background:#78350f40;border:1px solid #d9770650;color:#fcd34d',
+    ok:    'background:#064e3b40;border:1px solid #10b98150;color:#34d399',
+  };
+  const el = document.createElement('div');
+  el.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;
+    padding:12px 18px;border-radius:12px;font-size:.8rem;font-weight:600;
+    box-shadow:0 8px 24px #00000060;transition:opacity .3s,transform .3s;
+    ${colors[type] || colors.info}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; }, 3200);
+  setTimeout(() => el.remove(), 3600);
+}
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+
+/** Seeds the table with a realistic Dubai household baseline on first load. */
+(function init() {
+  const defaults = [
+    { preset:'Split AC',           qty:2, w:1500, hrs:10 },
+    { preset:'Refrigerator',       qty:1, w:150,  hrs:24 },
+    { preset:'LED Lighting Array', qty:1, w:120,  hrs:6  },
+    { preset:'Laptop',             qty:2, w:65,   hrs:8  },
+    { preset:'Washing Machine',    qty:1, w:500,  hrs:1.5},
+  ];
+  defaults.forEach(d => addRow(d.preset, d.qty, d.w, d.hrs));
+  // Run analysis immediately so the dashboard shows results on load
+  setTimeout(runAnalysis, 120);
+})();
+</script>
+</body>
+</html>

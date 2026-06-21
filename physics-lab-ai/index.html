@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Physics Lab AI v1</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">⚛</div>
+      <div>
+        <div class="logo-name">Physics Lab AI</div>
+        <div class="logo-sub">v1 · Interactive Simulations</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="projectile">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="5" y1="19" x2="19" y2="5"/>
+        <polyline points="9 5 19 5 19 15"/>
+        <path d="M5 19 Q12 19 17 11"/>
+      </svg>
+      Projectile Motion
+    </button>
+    <button class="tab" data-tab="pendulum">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="2" x2="12" y2="6"/>
+        <line x1="4" y1="2" x2="20" y2="2"/>
+        <line x1="12" y1="6" x2="17" y2="18"/>
+        <circle cx="17" cy="20" r="2"/>
+      </svg>
+      Pendulum
+    </button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════
+       PROJECTILE MOTION SIMULATOR
+  ═══════════════════════════════════════════════ -->
+  <div id="sim-projectile" class="simulator active">
+
+    <div class="sim-layout">
+
+      <div class="canvas-panel">
+        <div class="panel-label">Simulation Canvas</div>
+        <canvas id="proj-canvas"></canvas>
+      </div>
+
+      <div class="controls-panel">
+        <div class="panel-label">Parameters</div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Initial Velocity</span>
+            <span class="ctrl-unit">m/s</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="proj-vel" min="5" max="100" value="30" step="1">
+            <span class="val-badge" id="proj-vel-val">30</span>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Launch Angle</span>
+            <span class="ctrl-unit">deg</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="proj-angle" min="1" max="89" value="45" step="1">
+            <span class="val-badge" id="proj-angle-val">45</span>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Gravity</span>
+            <span class="ctrl-unit">m/s²</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="proj-gravity" min="1" max="20" value="9.8" step="0.1">
+            <span class="val-badge" id="proj-gravity-val">9.8</span>
+          </div>
+        </div>
+
+        <div class="results-box">
+          <div class="result-row">
+            <span>Range</span>
+            <strong id="proj-range">—</strong>
+          </div>
+          <div class="result-row">
+            <span>Max Height</span>
+            <strong id="proj-maxh">—</strong>
+          </div>
+          <div class="result-row">
+            <span>Flight Time</span>
+            <strong id="proj-time">—</strong>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="proj-launch">▶ Launch</button>
+          <button class="btn btn-ghost" id="proj-reset">↺ Reset</button>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-title">Key Formulas</div>
+          <div class="formula">R = v₀²·sin(2θ) / g</div>
+          <div class="formula">H = v₀²·sin²(θ) / 2g</div>
+          <div class="formula">T = 2·v₀·sin(θ) / g</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="chart-wrap">
+      <div class="panel-label">Trajectory Graph — Height vs Distance</div>
+      <div class="chart-container">
+        <canvas id="proj-chart"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /sim-projectile -->
+
+  <!-- ═══════════════════════════════════════════════
+       PENDULUM SIMULATOR
+  ═══════════════════════════════════════════════ -->
+  <div id="sim-pendulum" class="simulator">
+
+    <div class="sim-layout">
+
+      <div class="canvas-panel">
+        <div class="panel-label">Simulation Canvas</div>
+        <canvas id="pend-canvas"></canvas>
+      </div>
+
+      <div class="controls-panel">
+        <div class="panel-label">Parameters</div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Pendulum Length</span>
+            <span class="ctrl-unit">m</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="pend-length" min="0.2" max="5" value="1.0" step="0.1">
+            <span class="val-badge" id="pend-length-val">1.0</span>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Initial Angle</span>
+            <span class="ctrl-unit">deg</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="pend-angle" min="5" max="80" value="30" step="1">
+            <span class="val-badge" id="pend-angle-val">30</span>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Gravity</span>
+            <span class="ctrl-unit">m/s²</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="pend-gravity" min="1" max="20" value="9.8" step="0.1">
+            <span class="val-badge" id="pend-gravity-val">9.8</span>
+          </div>
+        </div>
+
+        <div class="results-box">
+          <div class="result-row">
+            <span>Period (T)</span>
+            <strong id="pend-period">—</strong>
+          </div>
+          <div class="result-row">
+            <span>Frequency</span>
+            <strong id="pend-freq">—</strong>
+          </div>
+          <div class="result-row">
+            <span>Current Angle</span>
+            <strong id="pend-angle-now">—</strong>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="pend-start">▶ Start</button>
+          <button class="btn btn-ghost" id="pend-reset">↺ Reset</button>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-title">Key Formulas</div>
+          <div class="formula">T = 2π√(L / g)</div>
+          <div class="formula">f = 1 / T</div>
+          <div class="formula">α = −(g/L)·sin(θ)</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /sim-pendulum -->
+
+</div><!-- /app -->
+
+<script src="js/app.js"></script>
+</body>
+</html>
